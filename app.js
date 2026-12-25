@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-const ADMIN=location.hash==='#admin'||location.protocol==='file:';
+const ADMIN=true;
 let site=window.SITE||{name:'معرض صوري',items:[]},shown=[],cat='الكل',favOnly=false,pos=0,editing=null,favs=new Set();
 try{favs=new Set(JSON.parse(localStorage.getItem('favs')||'[]'))}catch{}
 const P={plus:'<path d="M12 5v14M5 12h14"/>',heart:'<path d="M12 21 3.5 12.500a5.500 5.500 0 0 1 8.500-7 5.500 5.500 0 0 1 8.500 7z"/>',down:'<path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M5 20h14"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.600 13.500 6.800 4M15.400 6.500l-6.800 4"/>',edit:'<path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/>',trash:'<path d="M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>'};
@@ -10,11 +10,10 @@ const setName=()=>{const h1=$('h1');if(h1)h1.textContent=site.name;document.titl
 const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('gallery',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function store(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),q=fn(t.objectStore('s'));t.oncomplete=()=>ok(q.result);t.onabort=()=>no(t.error)})}
 const C=window.CLOUD||{},DB=(C.dbUrl||'').replace(/\/+$/,''),CLOUD=!!DB;
-let token=sessionStorage.getItem('token')||'',synced=new Map(),syncedName='';
-const canEdit=()=>ADMIN&&(!CLOUD||!!token);
-const authQ=()=>token?`?auth=${encodeURIComponent(token)}`:'';
+let synced=new Map();
+const canEdit=()=>true;
 async function api(path,method='GET',body){
-  const r=await fetch(`${DB}${path}${authQ()}`,{
+  const r=await fetch(`${DB}${path}`,{
     method,
     headers:method==='GET'?{}:{'Content-Type':'application/json'},
     body:body===undefined?undefined:(typeof body==='string'?body:JSON.stringify(body))
@@ -22,7 +21,7 @@ async function api(path,method='GET',body){
   if(!r.ok)throw r.status;
   return r.json();
 }
-function snapshot(){synced=new Map(site.items.map(i=>[i.id,JSON.stringify({title:i.title||'',text:i.text||'',cat:i.cat||'',img:i.img||'',at:i.at||''})]));syncedName=site.name;}
+function snapshot(){synced=new Map(site.items.map(i=>[i.id,JSON.stringify({title:i.title||'',text:i.text||'',cat:i.cat||'',img:i.img||'',at:i.at||''})]));}
 async function pull(){
   const data=await api('/gallery.json');
   const raw=data&&data.photos?Object.entries(data.photos).map(([id,v])=>({id,...v})):[];
@@ -38,9 +37,8 @@ async function save(){
     snapshot();
     return true;
   }catch(err){
-    if(err===401)sessionStorage.removeItem('token');
-    alert(err===401?'انتهت الجلسة، سجّل الدخول من جديد':err===403?'لا توجد صلاحية (403) في Realtime Database Rules':'تعذر الحفظ: '+err);
-    if(CLOUD)location.reload();
+    alert(err===403?'قاعدة Firebase رافعة الكتابة للعامة (403) — افتح .write: true في Rules':'تعذر الحفظ: '+err);
+    return false;
   }
 }
 function render(){
@@ -48,7 +46,7 @@ function render(){
   if(!cats.includes(cat))cat='الكل';
   $('#cats').innerHTML=cats.map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('');
   shown=site.items.filter(i=>(cat==='الكل'||i.cat===cat)&&(!favOnly||favs.has(i.id))&&((i.title||'')+' '+(i.text||'')).toLowerCase().includes(q));
-  $('#grid').innerHTML=shown.map(i=>`<figure data-id="${esc(i.id)}"><button class="ph" data-a="open"><img src="${esc(i.img)}" alt="${esc(i.title)}" loading="lazy"></button><figcaption><h2>${esc(i.title)}</h2><p>${esc(i.text)}</p><div class="acts">${btn('fav','heart','مفضلة',favs.has(i.id))}${btn('down','down','تنزيل')}${btn('share','share','مشاركة')}${canEdit()?btn('edit','edit','تعديل')+btn('del','trash','حذف'):''}</div></figcaption></figure>`).join('');
+  $('#grid').innerHTML=shown.map(i=>`<figure data-id="${esc(i.id)}"><button class="ph" data-a="open"><img src="${esc(i.img)}" alt="${esc(i.title)}" loading="lazy"></button><figcaption><h2>${esc(i.title)}</h2><p>${esc(i.text)}</p><div class="acts">${btn('fav','heart','مفضلة',favs.has(i.id))}${btn('down','down','تنزيل')}${btn('share','share','مشاركة')}${btn('edit','edit','تعديل')}${btn('del','trash','حذف')}</div></figcaption></figure>`).join('');
   $('#empty').hidden=shown.length>0;
 }
 function show(n){pos=(n+shown.length)%shown.length;const i=shown[pos];$('#vimg').src=i.img;$('#vt').textContent=i.title;$('#vx').textContent=i.text;if(!$('#view').open)$('#view').showModal()}
@@ -64,53 +62,45 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.cat){cat=b.dataset.cat;return render()}
   const a=b.dataset.a,id=b.closest('[data-id]')?.dataset.id,i=site.items.find(x=>x.id===id);
-  if(a==='open')show(shown.indexOf(i));
+  if(a==='open'&&i)show(shown.indexOf(i));
   if(a==='prev')show(pos-1);
   if(a==='next')show(pos+1);
   if(a==='close')b.closest('dialog').close();
   if(a==='add')openEditor(null);
-  if(a==='edit')openEditor(i);
-  if(a==='del'&&confirm('حذف هذه الصورة؟')){site.items=site.items.filter(x=>x!==i);await save();render()}
-  if(a==='fav'){favs.has(id)?favs.delete(id):favs.add(id);try{localStorage.setItem('favs',JSON.stringify([...favs]))}catch{}render()}
+  if(a==='edit'&&i)openEditor(i);
+  if(a==='del'&&i&&confirm('حذف هذه الصورة؟')){
+    const prev=[...site.items];
+    site.items=site.items.filter(x=>x!==i);
+    if(!(await save())){site.items=prev;return;}
+    render();
+  }
+  if(a==='fav'&&id){favs.has(id)?favs.delete(id):favs.add(id);try{localStorage.setItem('favs',JSON.stringify([...favs]))}catch{}render()}
   if(a==='favs'){favOnly=!favOnly;b.classList.toggle('on',favOnly);render()}
-  if(a==='down')download(i.img,(i.title||'image')+'.jpg');
-  if(a==='share')share(i);
+  if(a==='down'&&i)download(i.img,(i.title||'image')+'.jpg');
+  if(a==='share'&&i)share(i);
   if(a==='export')download(URL.createObjectURL(new Blob(['window.SITE='+JSON.stringify(site)+';'],{type:'text/javascript'})),'data.js');
 });
 $('#form').onsubmit=async e=>{e.preventDefault();
   const files=[...$('#files').files],m={title:$('#title').value.trim(),text:$('#text').value.trim(),cat:$('#cat').value.trim()};
   if(!editing&&!files.length)return alert('اختر صورة أولاً');
+  const prev=[...site.items];
   try{const imgs=await Promise.all(files.map(shrink));
     if(editing)Object.assign(editing,m,imgs[0]?{img:imgs[0]}:{});
     else site.items.unshift(...imgs.map(img=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2),img,...m})));
   }catch{return alert('تعذرت قراءة الصورة، جرّب صيغة JPG أو PNG')}
-  await save();render();$('#editor').close()};
+  if(!(await save())){site.items=prev;return;}
+  render();$('#editor').close()};
 $('#q').oninput=render;
-$('#siteName').onchange=e=>{site.name=e.target.value.trim()||'معرض صوري';setName();save()};
-window.onhashchange=()=>location.reload();
+if($('#siteName'))$('#siteName').onchange=async e=>{const prev=site.name;site.name=e.target.value.trim()||'معرض صوري';setName();if(!(await save())){site.name=prev;setName();}};
 (async()=>{
-  const local=ADMIN&&!CLOUD&&await store('readonly',s=>s.get('site')).catch(()=>null);
+  const local=!CLOUD&&await store('readonly',s=>s.get('site')).catch(()=>null);
   if(local)site=local;
-  if(canEdit())$('#empty').textContent='لا توجد صور بعد. اضغط «إضافة صورة» لتبدأ.';
+  $('#empty').textContent='لا توجد صور بعد. اضغط «إضافة صورة» لتبدأ.';
   if(CLOUD)try{await pull()}catch(err){$('#empty').textContent='تعذر تحميل الصور ('+err+')، راجع Realtime Database والـ Rules'}
   document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
-  $('#admin').hidden=!ADMIN;
-  const on=(s,v)=>$(s).hidden=!v;
-  on('#siteName',canEdit());on('[data-a=add]',canEdit());on('[data-a=export]',!CLOUD);on('#loginBtn',CLOUD&&!token);on('#migrate',CLOUD&&token);
-  $('#siteName').value=site.name;setName();render();
+  const on=(s,v)=>{const el=$(s);if(el)el.hidden=!v;};
+  on('#admin',true);on('#siteName',true);on('[data-a=add]',true);on('[data-a=export]',!CLOUD);on('#loginBtn',false);on('#migrate',false);
+  if($('#siteName'))$('#siteName').value=site.name;
+  setName();render();
 })();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
-document.addEventListener('click',async e=>{const a=e.target.closest('button')?.dataset.a;
-  if(a==='login')$('#signin').showModal();
-  if(a==='migrate'){
-    const old=(await store('readonly',s=>s.get('site')).catch(()=>null))||window.SITE;
-    const add=(old?.items||[]).filter(i=>!synced.has(i.id));
-    if(!add.length)return alert('لا توجد صور سابقة لرفعها من هذا المتصفح');
-    for(const i of add)if(i.img.length>500000)i.img=await shrink(await(await fetch(i.img)).blob());
-    site.items.push(...add);if(await save()){render();alert('تم رفع الصور: '+add.length)}
-  }
-});
-$('#login').onsubmit=async e=>{e.preventDefault();
-  const d=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${C.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('#email').value,password:$('#pass').value,returnSecureToken:true})}).then(r=>r.json()).catch(()=>({}));
-  if(!d.idToken)return alert('تعذر الدخول: '+(d.error?.message||'تأكد من الاتصال'));
-  sessionStorage.setItem('token',d.idToken);location.reload()};
