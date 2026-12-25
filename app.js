@@ -5,6 +5,8 @@ try{favs=new Set(JSON.parse(localStorage.getItem('favs')||'[]'))}catch{}
 const P={plus:'<path d="M12 5v14M5 12h14"/>',heart:'<path d="M12 21 3.5 12.500a5.500 5.500 0 0 1 8.500-7 5.500 5.500 0 0 1 8.500 7z"/>',down:'<path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M5 20h14"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.600 13.500 6.800 4M15.400 6.500l-6.800 4"/>',edit:'<path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/>',trash:'<path d="M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>'};
 const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const btn=(a,n,label,on=false)=>`<button type="button" data-a="${a}" class="${on?'on':''}" aria-label="${esc(label)}" title="${esc(label)}">${icon(n)}</button>`;
+const setName=()=>{const h1=$('h1');if(h1)h1.textContent=site.name;document.title=site.name;};
 const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('gallery',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function store(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),q=fn(t.objectStore('s'));t.oncomplete=()=>ok(q.result);t.onabort=()=>no(t.error)})}
 const C=window.CLOUD||{},DB=(C.dbUrl||'').replace(/\/+$/,''),CLOUD=!!DB;
@@ -41,14 +43,14 @@ async function save(){
     if(CLOUD)location.reload();
   }
 }
-
+function render(){
   const q=$('#q').value.trim().toLowerCase(),cats=['الكل',...new Set(site.items.map(i=>i.cat).filter(Boolean))];
   if(!cats.includes(cat))cat='الكل';
   $('#cats').innerHTML=cats.map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('');
-shown=site.items.filter(i=>(cat==='الكل'||i.cat===cat)&&(!favOnly||favs.has(i.id))&&((i.title||'')+' '+(i.text||'')).toLowerCase().includes(q));
+  shown=site.items.filter(i=>(cat==='الكل'||i.cat===cat)&&(!favOnly||favs.has(i.id))&&((i.title||'')+' '+(i.text||'')).toLowerCase().includes(q));
   $('#grid').innerHTML=shown.map(i=>`<figure data-id="${esc(i.id)}"><button class="ph" data-a="open"><img src="${esc(i.img)}" alt="${esc(i.title)}" loading="lazy"></button><figcaption><h2>${esc(i.title)}</h2><p>${esc(i.text)}</p><div class="acts">${btn('fav','heart','مفضلة',favs.has(i.id))}${btn('down','down','تنزيل')}${btn('share','share','مشاركة')}${canEdit()?btn('edit','edit','تعديل')+btn('del','trash','حذف'):''}</div></figcaption></figure>`).join('');
   $('#empty').hidden=shown.length>0;
-
+}
 function show(n){pos=(n+shown.length)%shown.length;const i=shown[pos];$('#vimg').src=i.img;$('#vt').textContent=i.title;$('#vx').textContent=i.text;if(!$('#view').open)$('#view').showModal()}
 function openEditor(i){editing=i;$('#form').reset();if(i){$('#title').value=i.title;$('#text').value=i.text;$('#cat').value=i.cat}$('#editor h3').textContent=i?'تعديل الصورة':'إضافة صورة';$('#editor').showModal()}
 function download(href,name){const a=document.createElement('a');a.href=href;a.download=name;a.click()}
@@ -90,7 +92,7 @@ window.onhashchange=()=>location.reload();
   const local=ADMIN&&!CLOUD&&await store('readonly',s=>s.get('site')).catch(()=>null);
   if(local)site=local;
   if(canEdit())$('#empty').textContent='لا توجد صور بعد. اضغط «إضافة صورة» لتبدأ.';
-  if(CLOUD)try{await pull()}catch(err){$('#empty').textContent='تعذر تحميل الصور ('+err+')، راجع Firestore والـ Rules'}
+  if(CLOUD)try{await pull()}catch(err){$('#empty').textContent='تعذر تحميل الصور ('+err+')، راجع Realtime Database والـ Rules'}
   document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
   $('#admin').hidden=!ADMIN;
   const on=(s,v)=>$(s).hidden=!v;
