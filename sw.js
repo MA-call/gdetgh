@@ -1,6 +1,28 @@
-const CACHE_NAME = 'gallery-v2';
+const C = 'gallery-v2';
 
-self.addEventListener('install', event => {
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  const url = new URL(req.url);
+
+  if (
+    req.method !== 'GET' ||
+    !['http:', 'https:'].includes(url.protocol) ||
+    url.origin !== self.location.origin
+  ) return;
+
+  e.respondWith(
+    fetch(req).then(async r => {
+      if (r.ok && r.type === 'basic') {
+        const c = await caches.open(C);
+        await c.put(req, r.clone()).catch(() => {});
+      }
+      return r;
+    }).catch(async () => {
+      return await caches.match(req) ||
+        new Response('Offline', { status: 503 });
+    })
+  );
+});
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache =>
       cache.addAll([
