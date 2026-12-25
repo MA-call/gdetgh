@@ -41,18 +41,7 @@ async function save(){
     if(CLOUD)location.reload();
   }
 }
-```[cite: 15]
 
-هل اشتغل المعرض بعد الحفظ وإعادة التحميل، أم ظهر لك خطأ جديد في الكونسول؟
-}
-const setName=()=>{$('h1').textContent=document.title=site.name};
-async function pull(){
-  const data=await api('/gallery.json');
-  const raw=data&&data.photos?Object.entries(data.photos).map(([id,v])=>({id,...v})):[];
-  site={name:(data&&data.settings&&data.settings.name)||site.name,items:raw.sort((a,b)=>Number(b.at||0)-Number(a.at||0))};
-  snapshot();
-}
-function render(){
   const q=$('#q').value.trim().toLowerCase(),cats=['الكل',...new Set(site.items.map(i=>i.cat).filter(Boolean))];
   if(!cats.includes(cat))cat='الكل';
   $('#cats').innerHTML=cats.map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('');
