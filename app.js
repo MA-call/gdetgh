@@ -883,4 +883,4 @@ if($('#siteName'))$('#siteName').onchange=async e=>{if(!canEdit())return;const p
     },12000);
   }
 })();
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('s
