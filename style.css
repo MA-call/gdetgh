@@ -1,0 +1,22 @@
+:root{--ink:#14201f;--bg:#f4f7f6;--card:#fff;--brand:#0f3d3e;--sun:#f2a900;--line:#dae2e0;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--ink:#e8efed;--bg:#0c1a1b;--card:#142829;--line:#28403f}}
+*{box-sizing:border-box;margin:0}
+body{font-family:Tajawal,Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+header{background:var(--brand);color:#fff;padding:40px 5% 28px;border-bottom:6px solid var(--sun)}
+h1{font:700 clamp(2rem,7vw,4rem)/1.4 "Reem Kufi",Tajawal,sans-serif}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.tools input{flex:1;min-width:200px}
+input,textarea{font:inherit;width:100%;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+button.on,.primary{background:var(--sun);border-color:var(--sun);color:#14201f}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.on svg{fill:currentColor}
+main{padding:24px 5%}#cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+#grid{columns:3 280px;column-gap:20px}
+figure{break-inside:avoid;margin-bottom:20px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+.ph{padding:0;border:0;width:100%}img{display:block;width:100%;border-radius:2px}
+figcaption{padding:10px 4px 0;overflow-wrap:anywhere}figcaption p,#vx{white-space:pre-line}
+.acts{display:flex;gap:6px;margin-top:10px}.acts button{padding:7px}
+dialog{margin:auto;width:min(94vw,680px);padding:20px;border:0;border-radius:12px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000c}label{display:block;margin-bottom:12px}
+.row{display:flex;gap:8px;margin-top:12px}#vimg{max-height:60vh;object-fit:contain;margin:12px 0}
+[hidden]{display:none!important}
