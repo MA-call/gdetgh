@@ -7,31 +7,43 @@ const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('gallery',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function store(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),q=fn(t.objectStore('s'));t.oncomplete=()=>ok(q.result);t.onabort=()=>no(t.error)})}
-const C=window.CLOUD||{},CLOUD=!!(C.apiKey&&C.projectId),API=`https://firestore.googleapis.com/v1/projects/${C.projectId}/databases/(default)/documents`;
+const C=window.CLOUD||{},DB=(C.dbUrl||'').replace(/\/+$/,''),CLOUD=!!DB;
 let token=sessionStorage.getItem('token')||'',synced=new Map(),syncedName='';
 const canEdit=()=>ADMIN&&(!CLOUD||!!token);
-async function api(url,method='GET',body){const r=await fetch(url,{method,body,headers:method==='GET'?{}:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});if(!r.ok)throw r.status;return r.json()}
-const toBody=i=>JSON.stringify({fields:Object.fromEntries(['title','text','cat','img','at'].map(k=>[k,{stringValue:i[k]||''}]))});
-function snapshot(){synced=new Map(site.items.map(i=>[i.id,toBody(i)]));syncedName=site.name}
-async function pull(){let items=[],page='';
-do{const q=page?`&pageToken=${encodeURIComponent(page)}`:'';const d=await api(`${API}/photos?pageSize=30&key=${C.apiKey}${q}`);
-    for(const x of d.documents||[])items.push({id:x.name.split('/').pop(),...Object.fromEntries(Object.entries(x.fields).map(([k,v])=>[k,v.stringValue]))});
-    page=d.nextPageToken||''}while(page);
-  const name=await api(`${API}/settings/site?key=${C.apiKey}`).then(d=>d.fields.name.stringValue).catch(()=>site.name);
-  site={name,items:items.sort((a,b)=>b.at-a.at)};snapshot()}
+const authQ=()=>token?`?auth=${encodeURIComponent(token)}`:'';
+async function api(path,method='GET',body){
+  const r=await fetch(`${DB}${path}${authQ()}`,{
+    method,
+    headers:method==='GET'?{}:{'Content-Type':'application/json'},
+    body:body===undefined?undefined:(typeof body==='string'?body:JSON.stringify(body))
+  });
+  if(!r.ok)throw r.status;
+  return r.json();
+}
+function snapshot(){synced=new Map(site.items.map(i=>[i.id,JSON.stringify({title:i.title||'',text:i.text||'',cat:i.cat||'',img:i.img||'',at:i.at||''})]));syncedName=site.name;}
+async function pull(){
+  const data=await api('/gallery.json');
+  const raw=data&&data.photos?Object.entries(data.photos).map(([id,v])=>({id,...v})):[];
+  site={name:(data&&data.settings&&data.settings.name)||site.name,items:raw.sort((a,b)=>Number(b.at||0)-Number(a.at||0))};
+  snapshot();
+}
 async function save(){
   try{
     if(!CLOUD)return await store('readwrite',s=>s.put(site,'site'));
-    site.items.forEach((i,n)=>i.at||=String(Date.now()-n));
-    for(const i of site.items)if(synced.get(i.id)!==toBody(i))await api(`${API}/photos/${i.id}`,'PATCH',toBody(i));
-    for(const id of synced.keys())if(!site.items.some(i=>i.id===id))await api(`${API}/photos/${id}`,'DELETE');
-    if(site.name!==syncedName)await api(`${API}/settings/site`,'PATCH',JSON.stringify({fields:{name:{stringValue:site.name}}}));
-    snapshot();return true;
+    site.items.forEach((i,n)=>{i.at=i.at||String(Date.now()-n);});
+    const photos=Object.fromEntries(site.items.map(i=>[i.id,{title:i.title||'',text:i.text||'',cat:i.cat||'',img:i.img||'',at:i.at}]));
+    await api('/gallery.json','PUT',{settings:{name:site.name||'معرض صوري'},photos});
+    snapshot();
+    return true;
   }catch(err){
     if(err===401)sessionStorage.removeItem('token');
-    alert(err===401?'انتهت الجلسة، سجّل الدخول من جديد':err===403?'لا توجد صلاحية (403): راجع الـ UID في Rules':'تعذر الحفظ: '+err);
+    alert(err===401?'انتهت الجلسة، سجّل الدخول من جديد':err===403?'لا توجد صلاحية (403) في Realtime Database Rules':'تعذر الحفظ: '+err);
     if(CLOUD)location.reload();
   }
+}
+```[cite: 15]
+
+هل اشتغل المعرض بعد الحفظ وإعادة التحميل، أم ظهر لك خطأ جديد في الكونسول؟
 }
 const setName=()=>{$('h1').textContent=document.title=site.name};
 const btn=(a,i,label,on)=>`<button data-a="${a}" class="${on?'on':''}" title="${label}" aria-label="${label}">${icon(i)}</button>`;
