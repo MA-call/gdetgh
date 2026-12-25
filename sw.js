@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gallery-v3';
+Const CACHE_NAME = 'gallery-v3';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
