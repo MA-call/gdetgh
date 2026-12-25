@@ -45,7 +45,7 @@ async function save(){
   const q=$('#q').value.trim().toLowerCase(),cats=['الكل',...new Set(site.items.map(i=>i.cat).filter(Boolean))];
   if(!cats.includes(cat))cat='الكل';
   $('#cats').innerHTML=cats.map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('');
-  shown=site.items.filter(i=>(cat==='الكل'||i.cat===cat)&&(!favOnly||favs.has(i.id))&&(i.title+' '+i.text).toLowerCase().includes(q));
+shown=site.items.filter(i=>(cat==='الكل'||i.cat===cat)&&(!favOnly||favs.has(i.id))&&((i.title||'')+' '+(i.text||'')).toLowerCase().includes(q));
   $('#grid').innerHTML=shown.map(i=>`<figure data-id="${esc(i.id)}"><button class="ph" data-a="open"><img src="${esc(i.img)}" alt="${esc(i.title)}" loading="lazy"></button><figcaption><h2>${esc(i.title)}</h2><p>${esc(i.text)}</p><div class="acts">${btn('fav','heart','مفضلة',favs.has(i.id))}${btn('down','down','تنزيل')}${btn('share','share','مشاركة')}${canEdit()?btn('edit','edit','تعديل')+btn('del','trash','حذف'):''}</div></figcaption></figure>`).join('');
   $('#empty').hidden=shown.length>0;
 }
