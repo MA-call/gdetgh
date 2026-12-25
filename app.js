@@ -14,7 +14,7 @@ async function api(url,method='GET',body){const r=await fetch(url,{method,body,h
 const toBody=i=>JSON.stringify({fields:Object.fromEntries(['title','text','cat','img','at'].map(k=>[k,{stringValue:i[k]||''}]))});
 function snapshot(){synced=new Map(site.items.map(i=>[i.id,toBody(i)]));syncedName=site.name}
 async function pull(){let items=[],page='';
-  do{const d=await api(`${API}/photos?pageSize=30&key=${C.apiKey}&pageToken=${encodeURIComponent(page)}`);
+do{const q=page?`&pageToken=${encodeURIComponent(page)}`:'';const d=await api(`${API}/photos?pageSize=30&key=${C.apiKey}${q}`);
     for(const x of d.documents||[])items.push({id:x.name.split('/').pop(),...Object.fromEntries(Object.entries(x.fields).map(([k,v])=>[k,v.stringValue]))});
     page=d.nextPageToken||''}while(page);
   const name=await api(`${API}/settings/site?key=${C.apiKey}`).then(d=>d.fields.name.stringValue).catch(()=>site.name);
