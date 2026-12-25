@@ -48,7 +48,7 @@ async function save(){
 shown=site.items.filter(i=>(cat==='الكل'||i.cat===cat)&&(!favOnly||favs.has(i.id))&&((i.title||'')+' '+(i.text||'')).toLowerCase().includes(q));
   $('#grid').innerHTML=shown.map(i=>`<figure data-id="${esc(i.id)}"><button class="ph" data-a="open"><img src="${esc(i.img)}" alt="${esc(i.title)}" loading="lazy"></button><figcaption><h2>${esc(i.title)}</h2><p>${esc(i.text)}</p><div class="acts">${btn('fav','heart','مفضلة',favs.has(i.id))}${btn('down','down','تنزيل')}${btn('share','share','مشاركة')}${canEdit()?btn('edit','edit','تعديل')+btn('del','trash','حذف'):''}</div></figcaption></figure>`).join('');
   $('#empty').hidden=shown.length>0;
-}
+
 function show(n){pos=(n+shown.length)%shown.length;const i=shown[pos];$('#vimg').src=i.img;$('#vt').textContent=i.title;$('#vx').textContent=i.text;if(!$('#view').open)$('#view').showModal()}
 function openEditor(i){editing=i;$('#form').reset();if(i){$('#title').value=i.title;$('#text').value=i.text;$('#cat').value=i.cat}$('#editor h3').textContent=i?'تعديل الصورة':'إضافة صورة';$('#editor').showModal()}
 function download(href,name){const a=document.createElement('a');a.href=href;a.download=name;a.click()}
