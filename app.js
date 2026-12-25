@@ -46,7 +46,12 @@ async function save(){
 هل اشتغل المعرض بعد الحفظ وإعادة التحميل، أم ظهر لك خطأ جديد في الكونسول؟
 }
 const setName=()=>{$('h1').textContent=document.title=site.name};
-const btn=(a,i,label,on)=>`<button data-a="${a}" class="${on?'on':''}" title="${label}" aria-label="${label}">${icon(i)}</button>`;
+async function pull(){
+  const data=await api('/gallery.json');
+  const raw=data&&data.photos?Object.entries(data.photos).map(([id,v])=>({id,...v})):[];
+  site={name:(data&&data.settings&&data.settings.name)||site.name,items:raw.sort((a,b)=>Number(b.at||0)-Number(a.at||0))};
+  snapshot();
+}
 function render(){
   const q=$('#q').value.trim().toLowerCase(),cats=['الكل',...new Set(site.items.map(i=>i.cat).filter(Boolean))];
   if(!cats.includes(cat))cat='الكل';
